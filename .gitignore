@@ -1,0 +1,4 @@
+data/news/
+data/prices.csv
+results/fetch.log
+__pycache__/
