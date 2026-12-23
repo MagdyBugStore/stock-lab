@@ -79,19 +79,24 @@ def build_prompt(prices, i):
     )
 
 
-def ask(prompt):
+def call_claude(model, system, prompt):
+    """One headless call with no tools or user settings; returns the JSON reply."""
     with tempfile.TemporaryDirectory() as empty:  # no project memory or files
         done = subprocess.run(
-            ["claude", "-p", "--model", MODEL, "--safe-mode", "--tools", "",
+            ["claude", "-p", "--model", model, "--safe-mode", "--tools", "",
              "--strict-mcp-config", "--disable-slash-commands",
-             "--no-session-persistence", "--system-prompt", SYSTEM],
+             "--no-session-persistence", "--system-prompt", system],
             input=prompt, capture_output=True, text=True, encoding="utf-8",
-            cwd=empty, timeout=600,
+            cwd=empty, timeout=900,
         )
     if done.returncode:
-        sys.exit(f"claude failed: {done.stdout[-300:]} {done.stderr[-300:]}")
+        raise RuntimeError(f"claude failed: {done.stdout[-300:]} {done.stderr[-300:]}")
     text = done.stdout
-    answer = json.loads(text[text.index("{"):text.rindex("}") + 1])
+    return json.loads(text[text.index("{"):text.rindex("}") + 1])
+
+
+def ask(prompt):
+    answer = call_claude(MODEL, SYSTEM, prompt)
     if answer["day"] not in CHOICES or answer["week"] not in CHOICES:
         raise ValueError(f"bad answer: {answer}")
     return answer

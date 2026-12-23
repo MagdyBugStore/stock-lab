@@ -4,3 +4,4 @@ results/fetch.log
 __pycache__/
 results/trace/
 data/news_local/
+results/learn.log
