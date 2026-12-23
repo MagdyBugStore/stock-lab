@@ -112,6 +112,12 @@ def run(start, end, dry_run):
             print(session, len(prompt), "chars")
             continue
         answer = ask(prompt)
+        trace = ROOT / "results" / "trace" / f"{session}_{rules_id}.md"
+        trace.parent.mkdir(exist_ok=True)
+        trace.write_text(
+            f"{prompt}\n\nANSWER\n{json.dumps(answer, ensure_ascii=False, indent=2)}\n",
+            encoding="utf-8",
+        )
         new = not PREDICTIONS.exists()
         with PREDICTIONS.open("a", encoding="utf-8", newline="") as f:
             writer = csv.DictWriter(f, FIELDS, extrasaction="ignore")
