@@ -24,7 +24,7 @@ RULES = ROOT / "rules" / "rules.md"
 MODEL = "claude-sonnet-5-6"
 # Fixed before the first run: a move inside the band counts as "flat".
 FLAT_DAY, FLAT_WEEK = 0.005, 0.015
-PER_DAY_HEADLINES = 84
+PER_DAY_HEADLINES = 60
 FIELDS = ["session", "day", "day_conf", "week", "week_conf", "reason", "rules", "model"]
 CHOICES = {"up", "down", "flat"}
 
@@ -52,7 +52,7 @@ def headlines(previous, session):
     out = []
     for day in pd.date_range(previous, session - pd.Timedelta(days=1)):
         rows = []
-        for folder in ("news_local", "news"):
+        for folder in ("news",):  # both exams use the same sources
             path = ROOT / "data" / folder / f"{day.date()}.jsonl"
             if not path.exists():
                 raise FileNotFoundError(f"missing {folder} for {day.date()}")
