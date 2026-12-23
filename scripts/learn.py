@@ -79,7 +79,8 @@ def review(prices, batch, number):
             f"SESSION {row['session']}\nforecast day={row['day']} ({row['day_conf']}) "
             f"week={row['week']} ({row['week_conf']}): {row['reason']}\n"
             f"real day={exam.label(day, exam.FLAT_DAY)} ({day:+.2%}) "
-            f"week={exam.label(week, exam.FLAT_WEEK)} ({week:+.2%})\n" + "\n".join(news)
+            f"week={exam.label(week, exam.FLAT_WEEK)} ({week:+.2%})\n"
+            f"{exam.numbers(prices.date[i])}\n" + "\n".join(news)
         )
     rules = exam.RULES.read_text(encoding="utf-8")
     prompt = f"RULES FILE\n{rules}\n\nBATCH {number}\n\n" + "\n\n".join(blocks)

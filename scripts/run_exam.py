@@ -66,6 +66,24 @@ def headlines(previous, session):
     return out
 
 
+def numbers(session):
+    """Market series as known before the session: last value and recent changes."""
+    table = pd.read_csv(ROOT / "data" / "numbers.csv", parse_dates=["date"])
+    past = table[table.date < session]
+    lines = []
+    for name in past.columns[1:]:
+        column = past[["date", name]].dropna()
+        last = column[name].iloc[-1]
+        changes = ", ".join(f"{n}d {last / column[name].iloc[-1 - n] - 1:+.2%}" for n in (1, 5, 20))
+        lines.append(f"{name}: {last:.2f} on {column.date.iloc[-1].date()} ({changes})")
+    return "\n".join(lines)
+
+
+def rules_id():
+    # The suffix keeps forecasts made with numbers apart from the earlier ones.
+    return hashlib.sha1(RULES.read_bytes() + b"+numbers").hexdigest()[:8]
+
+
 def build_prompt(prices, i):
     session = prices.date[i]
     past = prices.iloc[max(i - 30, 0):i]
@@ -74,6 +92,7 @@ def build_prompt(prices, i):
     return (
         f"RULES\n{RULES.read_text(encoding='utf-8')}\n\n"
         f"EGX30 CLOSES BEFORE THE TARGET SESSION\n{history}\n\n"
+        f"MARKET NUMBERS BEFORE THE TARGET SESSION\n{numbers(session)}\n\n"
         f"HEADLINES\n{news}\n\n"
         f"TARGET SESSION: {session.date()}"
     )
@@ -104,7 +123,7 @@ def ask(prompt):
 
 def run(start, end, dry_run):
     prices = load_prices()
-    rules_id = hashlib.sha1(RULES.read_bytes()).hexdigest()[:8]
+    current = rules_id()
     done = set()
     if PREDICTIONS.exists():
         with PREDICTIONS.open(encoding="utf-8") as f:
@@ -112,14 +131,14 @@ def run(start, end, dry_run):
     wanted = prices[(prices.date >= start) & (prices.date <= end)].index
     for i in wanted:
         session = str(prices.date[i].date())
-        if (session, rules_id) in done:
+        if (session, current) in done:
             continue
         prompt = build_prompt(prices, i)
         if dry_run:
             print(session, len(prompt), "chars")
             continue
         answer = ask(prompt)
-        trace = ROOT / "results" / "trace" / f"{session}_{rules_id}.md"
+        trace = ROOT / "results" / "trace" / f"{session}_{current}.md"
         trace.parent.mkdir(exist_ok=True)
         trace.write_text(
             f"{prompt}\n\nANSWER\n{json.dumps(answer, ensure_ascii=False, indent=2)}\n",
@@ -130,7 +149,7 @@ def run(start, end, dry_run):
             writer = csv.DictWriter(f, FIELDS, extrasaction="ignore")
             if new:
                 writer.writeheader()
-            writer.writerow({**answer, "session": session, "rules": rules_id, "model": MODEL})
+            writer.writerow({**answer, "session": session, "rules": current, "model": MODEL})
         print(session, answer["day"], answer["day_conf"], flush=True)
 
 
