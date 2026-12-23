@@ -59,8 +59,10 @@ def main(start, end):
                             rows.append(row)
                 except Exception as error:
                     print(day, query.encode("ascii", "replace"), error, flush=True)
+                    if getattr(error, "code", None) == 429:
+                        sys.exit("rate limited: stop and rerun later")
                     failed = True
-                time.sleep(2)
+                time.sleep(15)
             if failed:  # leave no file, so a rerun retries this day
                 print(day, "skipped", flush=True)
             else:
