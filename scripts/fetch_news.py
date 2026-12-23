@@ -1,6 +1,8 @@
 """Collect dated headlines from Google News RSS into data/news/YYYY-MM-DD.jsonl.
 
-Usage: python fetch_news.py 2026-11-01 2026-12-22
+Usage: python fetch_news.py 2026-11-01 2026-12-22 [local]
+
+"local" searches the chosen Egyptian outlets and writes to data/news_local.
 
 Item times in the feed are often date-only, so a prediction for session D
 must use files dated D-1 and earlier, never D itself.
@@ -24,6 +26,10 @@ QUERIES = [
     ("en", "Federal Reserve interest rates markets"),
     ("en", "oil prices OR war OR sanctions Middle East economy"),
 ]
+LOCAL_QUERIES = [
+    ("ar", "البورصة (site:mubasher.info OR site:alborsaanews.com OR site:hapijournal.com OR site:almalnews.com)"),
+    ("en", "Egypt economy OR stocks (site:english.ahram.org.eg OR site:dailynewsegypt.com OR site:arabfinance.com)"),
+]
 LOCALES = {"ar": "hl=ar&gl=EG&ceid=EG:ar", "en": "hl=en-US&gl=US&ceid=US:en"}
 
 
@@ -44,14 +50,14 @@ def fetch(lang, query, day):
             }
 
 
-def main(start, end):
-    OUT.mkdir(parents=True, exist_ok=True)
+def main(start, end, queries=QUERIES, out=OUT):
+    out.mkdir(parents=True, exist_ok=True)
     day = start
     while day <= end:
-        path = OUT / f"{day}.jsonl"
+        path = out / f"{day}.jsonl"
         if not path.exists():
             seen, rows, failed = set(), [], False
-            for lang, query in QUERIES:
+            for lang, query in queries:
                 try:
                     for row in fetch(lang, query, day):
                         if row["title"] not in seen:
@@ -75,4 +81,5 @@ def main(start, end):
 
 
 if __name__ == "__main__":
-    main(dt.date.fromisoformat(sys.argv[1]), dt.date.fromisoformat(sys.argv[2]))
+    extra = (LOCAL_QUERIES, OUT.parent / "news_local") if "local" in sys.argv[3:] else ()
+    main(dt.date.fromisoformat(sys.argv[1]), dt.date.fromisoformat(sys.argv[2]), *extra)
